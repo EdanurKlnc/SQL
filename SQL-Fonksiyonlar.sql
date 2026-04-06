@@ -1,142 +1,145 @@
-----FUNCTION----
---Matematik fonksiyonlarý
-select PI()
-select pi() Sonuc
-select power(2,3) Sonuc --power => kuvvet alýr. 2'nin 3. kuvveti
-select SQRT(81) -- sqrt => karekök 
-select ceiling(9.0000001) --ceiling => verilen sayýyý yukarý yuvarlar
-select round(9.20125,2) --round kaç basamak istersek(, den sonra yazdýðýmýz kadar) .'dan sonra o kadar basamaðý yazdýrýp kalanýný 00 yapar
-------------------------------------------------------------------------------------------------------------------------------------------
-------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------
+-- MATHEMATICAL FUNCTIONS
+----------------------------------------------------------------------
+-- Basic constants and calculations
+SELECT PI() AS PiValue;
+SELECT POWER(2,3) AS PowerResult; -- 2^3
+SELECT SQRT(81) AS SquareRoot;
+SELECT CEILING(9.0000001) AS CeilingValue; -- rounds up
+SELECT ROUND(9.20125,2) AS RoundedValue; -- round to 2 decimals
 
-----DateTime Function----
-select getdate()
-select year(getdate()) --sadece yýl 
-select month(getdate())
-select day(getdate()) 
-select dateadd(day,3,getdate()) -- 3 gün eklenmiþ (þuandan 3 gün sonrasý)
-select dateadd(year,-3,getdate()) -- 3 yýl öncesi
-select dateadd(day,3,'20230322') -- bu tarihten 3 gün sonrasý
+----------------------------------------------------------------------
+-- DATETIME FUNCTIONS
+----------------------------------------------------------------------
+-- Current date and components
+SELECT GETDATE() AS CurrentDate;
+SELECT YEAR(GETDATE()) AS CurrentYear;
+SELECT MONTH(GETDATE()) AS CurrentMonth;
+SELECT DAY(GETDATE()) AS CurrentDay;
 
+-- Date arithmetic
+SELECT DATEADD(DAY, 3, GETDATE()) AS ThreeDaysLater;
+SELECT DATEADD(YEAR, -3, GETDATE()) AS ThreeYearsAgo;
+SELECT DATEADD(DAY, 3, '20230322') AS CustomDatePlus3Days;
 
---ÖRNEK: Sipariþler verildiði tarihden itibaren tahmini 3 gün sonra kargolanacaktýr
+-- Example: Estimated shipping date 3 days after order
+USE NORTHWND;
+SELECT 
+    o.OrderID,
+    o.OrderDate,
+    DATEADD(DAY, 3, o.OrderDate) AS EstimatedShipDate
+FROM Orders o (NOLOCK);
 
-use NORTHWND
-select o.OrderID, o.OrderDate, 
-DATEADD (day,3,o.OrderDate) TahminiKargoTarihi
-from Orders o (nolock)
+-- Difference between two dates
+SELECT DATEDIFF(DAY,'20220322','20230322') AS DaysDifference;
+SELECT DATEDIFF(MONTH,'20220322','20230322') AS MonthsDifference;
+SELECT DATEDIFF(YEAR,'20220322','20230322') AS YearsDifference;
 
---dateddift 2 tarih arasýndaki farký alýr
-select DATEDIFF(day,'20220322','20230322') -- Önce kücük tarih , daha sonra büyük tarih
-select DATEDIFF(MONTH,'20220322','20230322') 
-select DATEDIFF(year,'20220322','20230322') 
+-- Example: Orders taking more than 20 days to ship via ShipVia=3
+SELECT 
+    o.OrderID,
+    o.OrderDate,
+    o.ShippedDate,
+    DATEDIFF(DAY,o.OrderDate,o.ShippedDate) AS DaysToShip
+FROM Orders o (NOLOCK)
+WHERE o.ShipVia = 3 
+  AND DATEDIFF(DAY,o.OrderDate,o.ShippedDate) > 20;
 
---ÖRNEK : Sipariþi verildiði ve kargolandýðý tarih arasýnda kaç gün geçmiþtir? 20 günü aþan kargolarý göster
-select o.OrderID, o.OrderDate, o.ShippedDate,
-DATEDIFF(day,o.OrderDate,o.ShippedDate) [Kaç günde kargolanmýþtýr?]
-from Orders (nolock)o
-where o.ShipVia = 3  and DATEDIFF(day,o.OrderDate,o.ShippedDate) > 20
+-- With customer info
+SELECT 
+    o.OrderID,
+    o.OrderDate,
+    o.ShippedDate,
+    c.CompanyName,
+    c.ContactName,
+    c.Phone,
+    DATEDIFF(DAY,o.OrderDate,o.ShippedDate) AS DaysToShip
+FROM Orders o (NOLOCK)
+JOIN Customers c ON c.CustomerID = o.CustomerID
+WHERE o.ShipVia = 3
+  AND DATEDIFF(DAY,o.OrderDate,o.ShippedDate) > 20;
 
+----------------------------------------------------------------------
+-- STRING FUNCTIONS
+----------------------------------------------------------------------
+-- ASCII and character conversions
+SELECT ASCII('a') AS ASCIIValue;
+SELECT CHAR(97) AS CharacterFromASCII;
 
-select o.OrderID, o.OrderDate, o.ShippedDate,
-c.CompanyName, c.ContactName, c.Phone,
-DATEDIFF(day,o.OrderDate, o.ShippedDate) [Kaç Günde Kargolanmýþtýr? ]
-from Orders (nolock) o
-join Customers c on c.CustomerID=o.CustomerID
-where o.ShipVia =3
-and DATEDIFF(day,o.OrderDate, o.ShippedDate) > 20
-------------------------------------------------------------------------------------------------------------------------------------------
-------------------------------------------------------------------------------------------------------------------------------------------
+-- Search and extract
+SELECT CHARINDEX('a','ali ata bak') AS FirstIndexOfA;
+SELECT LEFT('betÃ¼l',3) AS Left3Chars;
+SELECT RIGHT('betÃ¼l',3) AS Right3Chars;
 
-----String Function----
-select ASCII ('a') --a'nýn ilk bulunduð yerin indexsini alýr (sql'De indexs 1den baþlar)
-select char (97)
+-- Trim whitespace
+SELECT TRIM('    edanur   ') AS Trimmed;
+SELECT LTRIM('    edanur   ') AS LeftTrimmed;
+SELECT RTRIM('    edanur   ') AS RightTrimmed;
 
-select CHARINDEX('a' ,'ali ata bak') -- 1.indexs
-select left ('betül',1) --soldan baþlayýp kaç harf istersek o kadarýný yazar
-select left ('betül',3) --cýktý = bet
-select left ('betül',4) --cýktý = betü
-select right ('betül',3) --cýktý = tül
+-- Substring and replace
+SELECT SUBSTRING('edanur kÄ±lÄ±nÃ§',1,4) AS SubStr1; -- edan
+SELECT SUBSTRING('edanur kÄ±lÄ±nÃ§',3,7) AS SubStr2; -- anur kÄ±l
+SELECT REPLACE('edanur kÄ±lÄ±nÃ§','e','a') AS ReplacedChars;
+SELECT REPLACE('edanur kÄ±lÄ±nÃ§','nur','eda') AS ReplacedWords;
 
---trim ifadedeki sað ve soldaki boþluklarý siler
-select trim  ('    edanur   ')
-select ltrim ('    edanur   ') --sadece soldaki boþluðu siler
-select rtrim ('    edanur   ') --sadece saðdaki boþluðu siler
+-- String length and concatenation
+SELECT LEN('e d a n u r') AS StringLength; -- counts spaces
+SELECT CONCAT('eda',' ','nur') AS ConcatenatedString;
 
---substring ifadenin içinden bir kýsmý keser/alýr
-select SUBSTRING ('edanur kýlýnç',1,4) --cýktý =edan (1.indexsinden itibaren 4 harf yazdýr)
-select SUBSTRING ('edanur kýlýnç',3,7) 
+-- Convert to string
+SELECT STR(GETDATE()) AS DateAsString;
+SELECT STR(12) AS NumberAsString;
+SELECT TRIM(STR(GETDATE())) AS TrimmedDateString;
 
---replace yerine baþka deðer koymak
-select replace ('edanur kýlýnç' ,'e','a') -- verilenin içindeki e'leri a ile deðiþtir cýktý = adanur kýlýnç
-select replace ('edanur kýlýnç' ,'nur','eda')  --cýktý = edaeda kýlýnç
+-- Example: Format date as DD/MM/YYYY from Orders
+SELECT 
+    CONCAT(
+        TRIM(STR(DAY(o.OrderDate))),'/',
+        TRIM(STR(MONTH(o.OrderDate))),'/',
+        TRIM(STR(YEAR(o.OrderDate)))
+    ) AS FormattedOrderDate
+FROM Orders o;
 
+----------------------------------------------------------------------
+-- AGGREGATE FUNCTIONS
+----------------------------------------------------------------------
+USE NORTHWND;
 
-select len('e d a n u r') -- boþluklarýda sayarak kaç karakter olduðunu sayar .cýktý=11
+-- Count, sum, min, max, avg
+SELECT COUNT(*) AS TotalCustomers FROM Customers c (NOLOCK);
+SELECT COUNT(Region) AS RegionCount FROM Customers c (NOLOCK);
+SELECT MAX(UnitPrice) AS MaxPrice FROM Products;
+SELECT SUM(UnitPrice) AS TotalPrice FROM Products;
+SELECT AVG(UnitPrice) AS AvgPrice FROM Products;
 
---concat birleþtirme
-select concat ('eda',' ','nur') --cýktý = eda nur
+-- Handling NULL values
+CREATE TABLE DenemeNull(
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    Deger INT NULL
+);
 
---str içinde yazýlan ifadeyi stringe ceviri
-select str(GETDATE())
-select str(12)
---fonk. içerisinde fonk. kullanýlabilir
-select trim(str(GETDATE()))
+INSERT INTO DenemeNull (Deger) VALUES (100),(NULL),(150),(200),(NULL),(50);
+SELECT AVG(Deger) AS AvgIgnoringNulls FROM DenemeNull;
+SELECT AVG(ISNULL(Deger,0)) AS AvgWithZeroForNulls FROM DenemeNull;
 
---ÖRNEK:22/03/2023
-select trim(str(day(o.OrderDate))),trim(str(month(o.OrderDate))),trim(str(year(o.OrderDate))) from Orders o  --cýktý 22   03   2023
-select concat(trim(str(day(o.OrderDate))),trim(str(month(o.OrderDate))),trim(str(year(o.OrderDate)))) from Orders o --cýktý =22032023
-select concat(trim(str(day(o.OrderDate))),'/',trim(str(month(o.OrderDate))),'/',trim(str(year(o.OrderDate)))) from Orders o --cýktý =22/03/2023
------------------------------------------------------------------------------------------------------------------------------------------
-------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------
+-- ROW_NUMBER()
+----------------------------------------------------------------------
+-- Add row number over ordered data
+SELECT 
+    ROW_NUMBER() OVER (ORDER BY p.ProductName) AS RowNum,
+    p.ProductName, 
+    p.CategoryID,
+    p.UnitPrice
+FROM Products p (NOLOCK);
 
----Aggregate Function ---
---Tek baþýna veya group by ile berber kullanýlýr
---SUM :Bir sutündaki verileri toplar.
---MAX : Bir kolondaki veriler arasýndan en büyük olaný verir.
---MIN : Bir kolondaki veriler arasýndan en kücük olaný verir.
---AVG : Bir kolondaki verilerin ortalamasýný alýr.
---COUNT : Bir kolondaki verilerin sayýsýný verir.
-
---!!!DÝPNOT : Hesaplama fonk. null olan deðerleri dikkate almaz !!!
-
-use NORTHWND
-select count (*) from Customers  c(nolock)
-select count (Region) from Customers  c(nolock)
-
-select max (UnitPrice) [En pahalý ürün fiyatý] from  Products
-select sum (UnitPrice) [Toplam ürün fiyatý] from  Products
-select avg(UnitPrice) [Ortalama ürün fiyatý] from  Products
-
---null deðer ile iþle yapýlabiliyor mu ?
-create table DenemeNull(
-id int identity (1,1) primary key,
-Deger int null
-)
-insert into DenemeNull (Deger) values(100),(null), (150), (200), (null),(50)
-select * from DenemeNull
-
-insert into DenemeNull (Deger) values(100),(null), (150), (200), (null),(50)
-select avg (deger) from DenemeNull --null deðerleri dikkate almaz
-
-select avg(isnull(Deger,0)) Sonuc from DenemeNull -- null degerleri 0 olarak alacak
-------------------------------------------------------------------------------------------------------------------------------------------
-------------------------------------------------------------------------------------------------------------------------------------------
-
------ROWNUMBER()----
---Veriye satýr numarasý ekleyen fonksiyon
-use NORTHWND
-select ROW_NUMBER () over (order by p.ProductName) SýraNo,
-p.ProductName, p.CategoryID ,p.UnitPrice
-from Products p (nolock)
-
-use OduncKitapDB
-select ROW_NUMBER () over (order by k.SayfaSayisi desc) SýraNo, *
-from Kitaplar k (nolock)
-
-select ROW_NUMBER () over (order by k.SayfaSayisi desc) SýraNo, k.KitapAdi,t.TurAdi,
-*
-from Kitaplar k (nolock)
-join Turler t on t.Id = k.TurId
-join Yazarlar y on y.Id = k.YazarId
-
+USE OduncKitapDB;
+SELECT 
+    ROW_NUMBER() OVER (ORDER BY k.SayfaSayisi DESC) AS RowNum,
+    k.KitapAdi,
+    t.TurAdi,
+    y.YazarAdi,
+    k.*
+FROM Kitaplar k (NOLOCK)
+JOIN Turler t ON t.Id = k.TurId
+JOIN Yazarlar y ON y.Id = k.YazarId;
