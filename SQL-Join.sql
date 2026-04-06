@@ -1,107 +1,121 @@
+----------------------------------------------------------------------
+-- JOIN OPERATIONS
+-- Joins are used to combine data from two or more tables.
+-- Types: INNER, LEFT, RIGHT, FULL OUTER, CROSS, SELF, COMPOSITE
+----------------------------------------------------------------------
 
-------------JOIN Ýþlemleri------------
---Join birleþtirmek anlamýna gelir
---En az 2 tablonun birleþtirilmesi için kullanýlýr
---JOIN Çeþitleri--
---inner join(kesisþim)
---left join
---right join
---outter (dýþ) join
---cross join (kartezyen)
---self join (joinin ayný tablolar üzerinden yapýlmýþ hali)
---composite join
+USE OduncKitapDB;
 
---inner join
-use OduncKitapDB
-select * from Kitaplar k(nolock)
-inner join Turler t(nolock) on k.TurId=t.Id -- on => hangi alanla üzerinden kesiþim yapýlacak
+----------------------------------------------------------------------
+-- INNER JOIN: Returns only matching rows between tables
+----------------------------------------------------------------------
+-- Example: Book name and its type
+SELECT 
+    k.KitapAdi,
+    k.SayfaSayisi,
+    t.TurAdi
+FROM Kitaplar k (NOLOCK)
+INNER JOIN Turler t (NOLOCK) ON k.TurId = t.Id;
 
-select  k.KitapAdi,k.SayfaSayisi, t.TurAdi from 
-Kitaplar k(nolock)--tablo 1
-inner join Turler t(nolock) --tablo 2
-on k.TurId=t.Id --kesiþim saðlanacak kolon
+-- Example: Book name, type, and author full name
+SELECT 
+    k.KitapAdi,
+    t.TurAdi,
+    y.YazarAdi + ' ' + y.YazarSoyadi AS Yazar
+FROM Kitaplar k (NOLOCK)
+INNER JOIN Turler t (NOLOCK) ON k.TurId = t.Id
+INNER JOIN Yazarlar y (NOLOCK) ON k.YazarId = y.Id
+WHERE k.SayfaSayisi > 300;
 
---Bir kitabýn adý,türü ve yazarýn adý soyadý
-select k.KitapAdi,t.TurAdi,y.YazarAdi+''+y.YazarSoyadi as Yazar --yazar adý soyadý tek satýrda birleþik yazma +
-from Kitaplar k(nolock)
-inner join Turler  t(nolock) on t.Id= k.TurId
-join Yazarlar Y(nolock) on k.YazarId=y.Id
-where k.SayfaSayisi >300
+----------------------------------------------------------------------
+-- LEFT JOIN: Returns all rows from left table, with matching rows from right table
+----------------------------------------------------------------------
+-- Example: Books and their loan status
+SELECT *
+FROM Kitaplar k (NOLOCK)
+LEFT JOIN OduncIslemler oi (NOLOCK) ON k.Id = oi.KitapId;
 
--- left join 
--- Kitaplarýn ödünç alýnma durumu
-select * from Kitaplar k (nolock)  -- table 1
- join OduncIslemler oi (nolock)  -- table 2
-on k.Id=oi.KitapId
+-- Insert sample loan records
+INSERT INTO OduncIslemler 
+    (KayitTarihi, KitapId, OduncAlinmaTarihi, OduncBitisTarihi, PersonelId, TeslimEttigiTarih, TeslimEttiMi, UyeId)
+VALUES 
+    (GETDATE(), 53, GETDATE(), '2023-04-21 13:50:58.903', 1, NULL, 0, 5),
+    (GETDATE(), 2, GETDATE(), '2023-05-21 13:50:58.903', 1, NULL, 0, 2);
 
-select * from OduncIslemler
---53 camdaki -- 2 þeker 
-insert into OduncIslemler (KayitTarihi, KitapId, OduncAlinmaTarihi, OduncBitisTarihi, PersonelId, TeslimEttigiTarih, TeslimEttiMi, UyeId) values 
-(getdate(), 53, getdate(), '2023-04-21 13:50:58.903',1,null,0,5),
-(getdate(), 2, getdate(), '2023-05-21 13:50:58.903',1,null,0,2)
+----------------------------------------------------------------------
+-- Example: Which employee sold and which shipper handled order 10248
+----------------------------------------------------------------------
+USE NORTHWND;
 
---ÖRNEK :10248 numaralý sipariþi kim satmýþ ve hangi kargo göndermiþ
-use NORTHWND
-SELECT top 5 * FROM Orders (nolock)
-SELECT o.OrderID[Sipariþ no ],e.FirstName +''+e.LastName[satýþý yapan çalýþan], s.CompanyName [kargo firmasý] FROM Orders o(nolock) 
-join Employees e on e.EmployeeID = O.EmployeeID
-join Shippers s on o.ShipVia = s.ShipperID
-where o.OrderID = 10248
---------------------------------------------------------------------------------
---ÖRNEK: Hiç sipariþ verilmemiþ ürünler
---1.cözüm :LEFT JOIN
-select * from Products p (nolock)
-left join [Order Details] od (nolock) on p.ProductID = od.ProductID
-where od.OrderID is null
+SELECT 
+    o.OrderID AS SiparisNo,
+    e.FirstName + ' ' + e.LastName AS SatisYapan,
+    s.CompanyName AS KargoFirmasi
+FROM Orders o (NOLOCK)
+INNER JOIN Employees e ON e.EmployeeID = o.EmployeeID
+INNER JOIN Shippers s ON o.ShipVia = s.ShipperID
+WHERE o.OrderID = 10248;
 
---2.cözüm :RIGHT JOIN (Ana tabloyu 2.sýraya yazýyoruz)
-select * from   [Order Details] od  (nolock)
-right join   Products p(nolock) on p.ProductID = od.ProductID
-where od.OrderID is null
------------------------------------------------------------------------------------
---ÖRNEK: Hiç ödünc alýnmayan kitaplar
---1.cözüm :RIGHT JOIN
-use OduncKitapDB
-select * from OduncIslemler oi(nolock)
-right join Kitaplar k on k.Id = oi.KitapId
-where oi.Id is null
+----------------------------------------------------------------------
+-- Find products with no orders
+----------------------------------------------------------------------
+-- Solution 1: LEFT JOIN
+SELECT p.*
+FROM Products p (NOLOCK)
+LEFT JOIN [Order Details] od (NOLOCK) ON p.ProductID = od.ProductID
+WHERE od.OrderID IS NULL;
 
---2.cözüm :LEFT JOIN
-select * from  Kitaplar k (nolock)
-left join  OduncIslemler oi on k.Id = oi.KitapId
-where oi.Id is null
----------------------------------------------------------------------------------------
---SELF JOIN :Join iþleminde ayný tablo kullanýldýðýnda özel isim alýr
-use NORTHWND
-select clsn.FirstName +''+clsn.LastName [Çalýþan],
-mdr.FirstName+''+mdr.LastName [baðlý olduðu üstü]
-from Employees clsn (nolock)
-join Employees mdr (nolock) on clsn.ReportsTo = mdr.EmployeeID
+-- Solution 2: RIGHT JOIN
+SELECT p.*
+FROM [Order Details] od (NOLOCK)
+RIGHT JOIN Products p (NOLOCK) ON p.ProductID = od.ProductID
+WHERE od.OrderID IS NULL;
 
-select *
-from Employees clsn (nolock)
- left join Employees mdr(nolock) 
-on clsn.ReportsTo = mdr.EmployeeID
+----------------------------------------------------------------------
+-- Find books that were never borrowed
+----------------------------------------------------------------------
+-- Solution 1: RIGHT JOIN
+SELECT k.*
+FROM OduncIslemler oi (NOLOCK)
+RIGHT JOIN Kitaplar k ON k.Id = oi.KitapId
+WHERE oi.Id IS NULL;
 
-select *
-from Employees mdr (nolock)
- right join Employees clsn(nolock) 
-on clsn.ReportsTo = mdr.EmployeeID
-----------------------------------------------------------------------------------
---FULL OUTHER JOIN----
---left ve right joinin birleþimidir.
--- Ýki tablodaki eþleþen kayýtlar ve (,) eþleþmeyen sol ve sað kayýtlar için kullanýlýr.
-use OduncKitapDB
-select * from Kitaplar k (nolock)
-full outer join Turler t (nolock) on t.Id = k.TurId
+-- Solution 2: LEFT JOIN
+SELECT k.*
+FROM Kitaplar k (NOLOCK)
+LEFT JOIN OduncIslemler oi ON k.Id = oi.KitapId
+WHERE oi.Id IS NULL;
 
-select * from Kitaplar k (nolock)
-full outer join  OduncIslemler oi on oi.KitapId =k.Id
---------------------------------------------------------------------------------------
+----------------------------------------------------------------------
+-- SELF JOIN: Join the same table with itself using aliases
+----------------------------------------------------------------------
+SELECT 
+    clsn.FirstName + ' ' + clsn.LastName AS Calisan,
+    mdr.FirstName + ' ' + mdr.LastName AS UstYonetici
+FROM Employees clsn (NOLOCK)
+LEFT JOIN Employees mdr (NOLOCK) ON clsn.ReportsTo = mdr.EmployeeID;
 
---COMPOSITE JOIN---
---ÖRNEK : Çalýþanlarýmla ayný þehirde olan müþteriler
-use NORTHWND
-select * from Customers c 
-join Employees e on e.Country=c.Country and e.City = c.City and e.PostalCode= c.PostalCode
+----------------------------------------------------------------------
+-- FULL OUTER JOIN: Combines LEFT and RIGHT JOIN
+-- Returns all matched and unmatched rows from both tables
+----------------------------------------------------------------------
+SELECT *
+FROM Kitaplar k (NOLOCK)
+FULL OUTER JOIN Turler t (NOLOCK) ON t.Id = k.TurId;
 
+SELECT *
+FROM Kitaplar k (NOLOCK)
+FULL OUTER JOIN OduncIslemler oi ON oi.KitapId = k.Id;
+
+----------------------------------------------------------------------
+-- COMPOSITE JOIN: Join on multiple columns
+-- Example: Employees in the same city as customers
+----------------------------------------------------------------------
+USE NORTHWND;
+
+SELECT *
+FROM Customers c (NOLOCK)
+INNER JOIN Employees e (NOLOCK) 
+    ON e.Country = c.Country 
+   AND e.City = c.City 
+   AND e.PostalCode = c.PostalCode;
